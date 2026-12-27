@@ -6,11 +6,11 @@
 <title>Baby Record</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#1d5fbf">
+<meta name="theme-color" content="#0e6e43">
 <style>
-:root{--bg:#f2f6f7;--panel:#fff;--ink:#17303a;--mute:#5d737b;--line:#cbd8db;--acc:#1d5fbf;--acc2:#dce8fb;--onacc:#fff;--bad:#b4391b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1b20;--panel:#16272d;--ink:#e3eef0;--mute:#8fa7ae;--line:#2c4249;--acc:#7ab2ff;--acc2:#1a2f4d;--onacc:#0b1a33;--bad:#ff8a6b}}
-:root[data-theme="dark"]{--bg:#0f1b20;--panel:#16272d;--ink:#e3eef0;--mute:#8fa7ae;--line:#2c4249;--acc:#7ab2ff;--acc2:#1a2f4d;--onacc:#0b1a33;--bad:#ff8a6b}
+:root{--bg:#f2f6f7;--panel:#fff;--ink:#17303a;--mute:#5d737b;--line:#cbd8db;--acc:#0e6e43;--acc2:#dcefe4;--onacc:#fff;--bad:#b4391b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1b20;--panel:#16272d;--ink:#e3eef0;--mute:#8fa7ae;--line:#2c4249;--acc:#6fd3a4;--acc2:#16382a;--onacc:#06251a;--bad:#ff8a6b}}
+:root[data-theme="dark"]{--bg:#0f1b20;--panel:#16272d;--ink:#e3eef0;--mute:#8fa7ae;--line:#2c4249;--acc:#6fd3a4;--acc2:#16382a;--onacc:#06251a;--bad:#ff8a6b}
 *{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
 h1,h2,legend,.cname{font-family:Georgia,"Times New Roman",serif}
@@ -164,6 +164,7 @@ function migrate(f){const add=(k,v)=>{f[k]=f[k]?f[k]+"\n"+v:v};
  if(f.ex_ae){add("ex_resp","Air entry "+f.ex_ae)}if(f.ex_rn)add("ex_resp",f.ex_rn);if(f.ex_cn)add("ex_cvs",f.ex_cn);if(f.ex_un)add("ex_gn","Renal: "+f.ex_un);
  if(f.ex_act&&!["Active","Lethargic","Poor"].includes(f.ex_act)){add("ex_gn","Activity: "+f.ex_act);delete f.ex_act}
  const c={Pale:"Pallor",Cyanosed:"Cyanosis",Icteric:"Jaundice"};if(c[f.ex_col])f.ex_col=c[f.ex_col];
+ const ob=[["G","ob_g"],["P","ob_p"],["A","ob_a"],["L","ob_l"],["Diseases: ","mdis"],["Drugs: ","mdrug"]];for(const[l,k]of ob){if(f[k])add("mhx",l+f[k]);delete f[k]}
  delete f.ex_ae;delete f.ex_rn;delete f.ex_cn;delete f.ex_un}
 const $=s=>document.querySelector(s);
 let imgs=[],db={},tr={},ord=[],saveT=null,dragging=false,skipClick=false,cur=null,mem=false;const DAY=864e5;
