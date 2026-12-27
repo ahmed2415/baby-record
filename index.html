@@ -153,8 +153,8 @@ const SEC=[
 const tx=(id,l)=>[id,l,"t"];
 const EXG=[["ex_gc","General condition","s",["Good","Fair","Poor"]],["ex_act","Activity","s",["Active","Lethargic","Poor"]],["ex_tone","Tone","s",["Good","Flaccid"]],["ex_col","Color","s",["Pink","Pallor","Cyanosis","Jaundice"]],
 ["","Vitals","h"],tx("ex_temp","Temperature"),tx("ex_hr","HR"),tx("ex_rr","RR"),tx("ex_bp","BP"),tx("ex_spo2","SpO2"),["","Skin","h"],["ex_skin","Skin","w"]];
-const EXS=[["Respiratory",[["ex_resp","Respiratory","w"]]],
-["CVS",[["ex_cvs","CVS","w"],["ex_crt","CRT","s",["<3 sec",">3 sec"]]]],
+const EXS=[["Respiratory",[["ex_air","Air entry","s",["BE","↓ on Rt","↓ on Lt"]],tx("ex_grunt","Grunting"),tx("ex_retr","Retractions"),["ex_resp","Others","w"]]],
+["CVS",[tx("ex_hs","Heart sounds"),tx("ex_mur","Murmurs"),["ex_cvs","Others","w"],["ex_crt","CRT","s",["<3 sec",">3 sec"]]]],
 ["CNS",[["ex_af","Anterior fontanelle","s",["At level","Bulged","Depressed"]],["ex_moro","Moro reflex","s",["+ve bilaterally","+ve on Rt only","+ve on Lt only"]],["ex_suck","Suckling reflex","s",["Good","Weak"]],["ex_nn","Notes","w"]]],
 ["GIT",[tx("ex_dist","Abdominal distension"),tx("ex_soft","Abdominal softness / Tenderness"),tx("ex_bs","Bowel sounds"),tx("ex_org","Liver and spleen enlargement"),tx("ex_umb","Umbilicus and umbilical stump"),tx("ex_anus","Anus: Patency and position")]],
 ["Genitourinary",[["ex_uop","UOP (mL/kg/hr)","n"],tx("ex_gen","Genitalia: Normal / Ambiguous"),tx("ex_test","Testes descended (males)"),tx("ex_hypo","Hypospadias / Epispadias"),tx("ex_lab","Labial abnormalities (females)")]],
@@ -326,7 +326,8 @@ function blocks(r){
  const P=(...ids)=>ids.map(([l,k])=>pv(l,flat(f[k])));
  const ex=[["General",[pv("Condition",f.ex_gc),pv("Activity",f.ex_act),pv("Tone",f.ex_tone),pv("Color",f.ex_col)]],
   ["Vitals",P(["Temp","ex_temp"],["HR","ex_hr"],["RR","ex_rr"],["BP","ex_bp"],["SpO2","ex_spo2"])],["Skin",[flat(f.ex_skin)]],
-  ["Resp",[flat(f.ex_resp)]],["CVS",[flat(f.ex_cvs),pv("CRT",f.ex_crt)]],
+  ["Resp",[pv("Air entry",f.ex_air),pv("Grunting:",flat(f.ex_grunt)),pv("Retractions:",flat(f.ex_retr)),pv("Others:",flat(f.ex_resp))]],
+  ["CVS",[pv("Heart sounds:",flat(f.ex_hs)),pv("Murmurs:",flat(f.ex_mur)),pv("Others:",flat(f.ex_cvs)),pv("CRT",f.ex_crt)]],
   ["CNS",[pv("Anterior fontanelle",f.ex_af),pv("Moro",f.ex_moro),pv("Suckling",f.ex_suck),flat(f.ex_nn)]],
   ["GIT",P(["Distension:","ex_dist"],["Softness/Tenderness:","ex_soft"],["Bowel sounds:","ex_bs"],["Liver/Spleen:","ex_org"],["Umbilicus:","ex_umb"],["Anus:","ex_anus"])],
   ["GU",P(["UOP","ex_uop"],["Genitalia:","ex_gen"],["Testes:","ex_test"],["Hypo/Epispadias:","ex_hypo"],["Labia:","ex_lab"])],
