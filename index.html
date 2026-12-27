@@ -75,6 +75,7 @@ aside .tabs{flex-direction:column;flex-wrap:nowrap;align-items:stretch;overflow-
 #msg{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:11;text-align:center;background:var(--panel);border-radius:8px;box-shadow:0 2px 10px #0004;padding:6px}#msg:empty{display:none}
 @media(max-width:720px){input,select,textarea{font-size:16px;min-height:44px}button{min-height:44px}.g{grid-template-columns:1fr 1fr}main{padding-left:10px;padding-right:10px}.bar{flex-wrap:nowrap;overflow-x:auto}.bar button{white-space:nowrap}}
 @media print{#wnav,.dock,#msg{display:none!important}main{padding:0}}
+#form details details>summary{scroll-margin-top:calc(70px + env(safe-area-inset-top,0px))}
 </style>
 </head>
 <body>
@@ -153,7 +154,7 @@ const SEC=[
 const tx=(id,l)=>[id,l,"t"];
 const EXG=[["ex_gc","General condition","s",["Good","Fair","Poor"]],["ex_act","Activity","s",["Active","Lethargic","Poor"]],["ex_tone","Tone","s",["Good","Flaccid"]],["ex_col","Color","s",["Pink","Pallor","Cyanosis","Jaundice"]],
 ["","Vitals","h"],tx("ex_temp","Temperature"),tx("ex_hr","HR"),tx("ex_rr","RR"),tx("ex_bp","BP"),tx("ex_spo2","SpO2"),["","Skin","h"],["ex_skin","Skin","w"]];
-const EXS=[["Respiratory",[["ex_air","Air entry","s",["BE","↓ on Rt","↓ on Lt"]],tx("ex_grunt","Grunting"),tx("ex_retr","Retractions"),["ex_resp","Others","w"]]],
+const EXS=[["Respiratory",[["ex_air","Air entry","s",["BE","↓ bilaterally","↓ on Rt","↓ on Lt"]],tx("ex_grunt","Grunting"),tx("ex_retr","Retractions"),["ex_resp","Others","w"]]],
 ["CVS",[tx("ex_hs","Heart sounds"),tx("ex_mur","Murmurs"),["ex_cvs","Others","w"],["ex_crt","CRT","s",["<3 sec",">3 sec"]]]],
 ["CNS",[["ex_af","Anterior fontanelle","s",["At level","Bulged","Depressed"]],["ex_moro","Moro reflex","s",["+ve bilaterally","+ve on Rt only","+ve on Lt only"]],["ex_suck","Suckling reflex","s",["Good","Weak"]],["ex_nn","Notes","w"]]],
 ["GIT",[tx("ex_dist","Abdominal distension"),tx("ex_soft","Abdominal softness / Tenderness"),tx("ex_bs","Bowel sounds"),tx("ex_org","Liver and spleen enlargement"),tx("ex_umb","Umbilicus and umbilical stump"),tx("ex_anus","Anus: Patency and position")]],
@@ -235,7 +236,7 @@ function collect(){const f={};upd();$("#form").querySelectorAll("[data-k]").forE
  const labs=[...$("#labs").children].map(r=>{const i=r.querySelectorAll("input,textarea");return{d:i[0].value,n:i[1].value.trim(),v:i[2].value.trim()}}).filter(m=>m.n&&m.v);
  const crps=[...$("#crps").children].map(r=>{const i=r.querySelectorAll("input");return{d:i[0].value,v:i[1].value.trim()}}).filter(c=>c.v);const tsbs=[...$("#tsbs").children].map(r=>{const i=r.querySelectorAll("input");return{v:i[0].value.trim(),a:i[1].value.trim(),u:r.querySelector("select").value}}).filter(x=>x.v);return{f,meds,labs,crps,tsbs,imgs:imgs.slice()}}
 function fill(r){imgs=r&&r.imgs?r.imgs.slice():[];drawImgs();$("#form").querySelectorAll("[data-k]").forEach(e=>{let v=(r&&r.f[e.dataset.k])||"";if(v==="undefined")v="";if(e.type=="checkbox")e.checked=v=="Yes";else e.value=v.replace(/^[ \t]*•[ \t]*/gm,"")});upd();
- $("#meds").innerHTML="";$("#labs").innerHTML="";$("#crps").innerHTML="";$("#tsbs").innerHTML="";(r?r.meds:[]).forEach(medRow);(r?r.labs:[]).forEach(labRow);(r&&r.crps&&r.crps.length?r.crps:[{}]).forEach(crpRow);(r&&r.tsbs?r.tsbs:[]).forEach(tsbRow);calc();openSecs();go(0)}
+ $("#meds").innerHTML="";$("#labs").innerHTML="";$("#crps").innerHTML="";$("#tsbs").innerHTML="";(r?r.meds:[]).forEach(medRow);(r?r.labs:[]).forEach(labRow);(r&&r.crps&&r.crps.length?r.crps:[{}]).forEach(crpRow);(r&&r.tsbs?r.tsbs:[]).forEach(tsbRow);calc();openSecs();$("#form").querySelectorAll("details details").forEach(d=>d.open=false);go(0)}
 const say=t=>{$("#msg").textContent=t;setTimeout(()=>$("#msg").textContent="",2500)};
 function renderTrash(){purge();const ks=Object.keys(tr),el=$("#trash");
  el.innerHTML=ks.length?"<small>Recently deleted (restore within 24 h)</small>":"";
@@ -441,6 +442,9 @@ $("#dS").onclick=()=>$("#bSave").click();$("#dV").onclick=()=>$("#bView").click(
 $("#form").addEventListener("keydown",e=>{const t=e.target;if(e.key!=="Enter"||!(t.type==="number"||t.inputMode==="decimal"))return;e.preventDefault();
  const a=[...$("#form>.on").querySelectorAll("input,select,textarea")].filter(x=>x.offsetParent);const n=a[a.indexOf(t)+1];n?n.focus():t.blur()});
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js");
+$("#form").addEventListener("click",e=>{const m=e.target.closest("summary");if(!m)return;const d=m.parentElement;if(d.open||d.parentElement===$("#form"))return;
+ $("#form").querySelectorAll("details details").forEach(x=>{if(x!==d&&!x.contains(d))x.open=false});
+ setTimeout(()=>m.scrollIntoView({block:"nearest"}),0)});
 go(0);
 </script>
 </body>
