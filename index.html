@@ -77,6 +77,7 @@ aside .tabs{flex-direction:column;flex-wrap:nowrap;align-items:stretch;overflow-
 @media print{#wnav,.dock,#msg{display:none!important}main{padding:0}}
 #form details details>summary{scroll-margin-top:calc(70px + env(safe-area-inset-top,0px))}
 main{touch-action:pan-y pinch-zoom;min-height:calc(100vh - 80px)}#wnav{touch-action:auto}
+.dtm{display:flex;gap:6px}.dtm input{flex:1;min-width:0}
 </style>
 </head>
 <body>
@@ -136,14 +137,14 @@ main{touch-action:pan-y pinch-zoom;min-height:calc(100vh - 80px)}#wnav{touch-act
 </div></div>
 <script>
 const SEC=[
-["Baby",[["name","Baby name","t"],["sex","Sex","s",["Male","Female","Ambiguous"]],["dob","Date of birth","d"],["tob","Time of birth","tm"],["bw","Birth weight (kg)","n"],["cw","Current weight (kg)","n"],["ga","GA at birth (weeks)","n"],["age","Postnatal age (days)","n"],["dadm","Days of admission","n"],["mode","Mode of delivery","s",["NVD","C-section"]],["dx","Diagnosis","a"],["bhx","Baby History","b"],["mhx","Maternal History","b"],["dxn","Additional notes","b"]]],
+["Baby",[["name","Baby name","t"],["sex","Sex","s",["Male","Female","Ambiguous"]],["dob","Date of birth (time optional)","dtm"],["cw","Weight (gm)","n"],["ga","GA at birth (weeks)","n"],["age","Postnatal age (days)","n"],["dadm","Days of admission","n"],["mode","Mode of delivery","s",["NVD","C-section"]],["dx","Diagnosis","a"],["bhx","Baby History","b"],["mhx","Maternal History","b"],["dxn","Additional notes","b"]]],
 ["Respiratory support",[["o2","Oxygen","s",["Off O2","Free Flow","Head box","Nasal","CPAP","MV"]],
-["flow","Flow (L/min)","n",0,"o2=Free Flow|Nasal"],
+["flow","Flow (L/min)","n",0,"o2=Free Flow"],
 ["cp_fio2","FiO₂ (%)","n",0,"o2=CPAP"],["cp_peep","PEEP (cmH₂O)","n",0,"o2=CPAP"],
 ["mvc","Conventional","c",0,"o2=MV"],["mvh","High frequency","c",0,"o2=MV"],
 ["cv_mode","Mode","s",["A/C","SIMV","SIMV + PSV","PSV","CPAP"],"o2=MV&mvc=Yes"],["cv_fio2","FiO₂ (%)","n",0,"o2=MV&mvc=Yes"],["cv_pip","PIP (cmH₂O)","n",0,"o2=MV&mvc=Yes"],["cv_peep","PEEP (cmH₂O)","n",0,"o2=MV&mvc=Yes"],["cv_freq","Frequency (/min)","n",0,"o2=MV&mvc=Yes"],["cv_ti","Ti (sec)","n",0,"o2=MV&mvc=Yes"],["cv_psv","PSV (cmH₂O)","n",0,"o2=MV&mvc=Yes"],
 ["hf_fio2","FiO₂ (%)","n",0,"o2=MV&mvh=Yes"],["hf_map","MAP (cmH₂O)","n",0,"o2=MV&mvh=Yes"],["hf_dp","Delta P (cmH₂O)","n",0,"o2=MV&mvh=Yes"],["hf_ti","Ti (sec)","n",0,"o2=MV&mvh=Yes"],["hf_freq","Frequency (Hz)","n",0,"o2=MV&mvh=Yes"]]],
-["IV fluids",[["ivt","Fluid type","s",["D10W","Neoment","Custom Mix"]],["ivr","Rate (ml/hr)","n"],["gir","GIR (mg/kg/min)","n"],["ivn","Additives / notes","t"]]],
+["IV fluids",[["ivt","Fluid type","s",["D10W","Neoment","Mix"]],["ivr","Rate (ml/hr)","n"],["gir","GIR (mg/kg/min)","n"],["ivn","notes","t"]]],
 ["Feeding",[["fdt","Feed type","s",["NPO","FT Formula","PT Formula","Breast milk","Fortification"]],["fdm","Mix between","w",0,"fdt=Fortification"],["fdv","Volume per feed (ml)","n"],["fdf","Every (hrs)","n"],["fdr","Route","s",["Oral","Ryle"]],["fdn","Notes","w"]]],
 ["Phototherapy",[["pt","Type","s",["None","Single","Double","Triple","Intensive"]],["pts","Started on","d"],["ptn","Notes","w"]]],
 ["Examination",[]],
@@ -167,6 +168,7 @@ function migrate(f){const add=(k,v)=>{f[k]=f[k]?f[k]+"\n"+v:v};
  if(f.ex_act&&!["Active","Lethargic","Poor"].includes(f.ex_act)){add("ex_gn","Activity: "+f.ex_act);delete f.ex_act}
  const c={Pale:"Pallor",Cyanosed:"Cyanosis",Icteric:"Jaundice"};if(c[f.ex_col])f.ex_col=c[f.ex_col];
  const ob=[["G","ob_g"],["P","ob_p"],["A","ob_a"],["L","ob_l"],["Diseases: ","mdis"],["Drugs: ","mdrug"]];for(const[l,k]of ob){if(f[k])add("mhx",l+f[k]);delete f[k]}
+ if(f.cw&&parseFloat(f.cw)<20)f.cw=String(Math.round(parseFloat(f.cw)*1000));delete f.bw;
  delete f.ex_ae;delete f.ex_rn;delete f.ex_cn;delete f.ex_un}
 const $=s=>document.querySelector(s);
 let imgs=[],db={},tr={},ord=[],saveT=null,dragging=false,skipClick=false,cur=null,mem=false;const DAY=864e5;
@@ -174,7 +176,7 @@ try{db=JSON.parse(localStorage.getItem("nicu1")||"{}");tr=JSON.parse(localStorag
 function scrub(f){for(const k in f){const v=String(f[k]).replace(/^(\s*•\s*)?undefined/,"$1").replace(/(\n)\s*•?\s*undefined\s*(?=\n|$)/g,"").trim();if(k==="name"){if(v)f[k]=v}else if(!v||v==="•")delete f[k];else f[k]=v}}
 function iso(t){const d=new Date(t);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function dl(d){return new Date(d+"T00:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})}
-function normDb(o){const n={};for(const k in o){const r=o[k];if(!r||!r.f)continue;delete r.day;migrate(r.f);if(!r.crps)r.crps=r.f.crp?[{d:"",v:String(r.f.crp)}]:[];delete r.f.crp;if(r.f.o2==="Room air")r.f.o2="Off O2";if(r.f.cw&&parseFloat(r.f.cw)>=20)r.f.cw=String(+(parseFloat(r.f.cw)/1000).toFixed(3));if(r.f.bw&&parseFloat(r.f.bw)>=20)r.f.bw=String(+(parseFloat(r.f.bw)/1000).toFixed(3));if(!r.tsbs)r.tsbs=[];const nk=String(r.f.name||k).toLowerCase();if(n[nk]&&(n[nk].t||0)>(r.t||0))continue;n[nk]=r}return n}
+function normDb(o){const n={};for(const k in o){const r=o[k];if(!r||!r.f)continue;delete r.day;migrate(r.f);if(!r.crps)r.crps=r.f.crp?[{d:"",v:String(r.f.crp)}]:[];delete r.f.crp;if(r.f.o2==="Room air")r.f.o2="Off O2";if(r.f.cw&&parseFloat(r.f.cw)<20)r.f.cw=String(Math.round(parseFloat(r.f.cw)*1000));delete r.f.bw;if(!r.tsbs)r.tsbs=[];const nk=String(r.f.name||k).toLowerCase();if(n[nk]&&(n[nk].t||0)>(r.t||0))continue;n[nk]=r}return n}
 db=normDb(db);if(!Array.isArray(ord))ord=[];{const t2={};for(const k in tr){const x=tr[k];if(!x||!x.rec)continue;const m=normDb({a:x.rec}),nk=Object.keys(m)[0];if(nk)t2[nk]=x}tr=t2}
 try{Object.values(db).forEach(r=>scrub(r.f));Object.values(tr).forEach(t=>scrub(t.rec.f))}catch(e){}
 const purge=()=>{const n=Date.now();for(const k in tr)if(n-tr[k].del>DAY)delete tr[k]};
@@ -185,6 +187,7 @@ function build(){
  const dt=(sec,title,inner)=>`<details class="tg" data-sec="${sec}"><summary>${title}</summary>${inner}</details>`;
  const F=fs=>{let z="";for(const[id,l,ty,o,c]of fs){const w=ty=="a"||ty=="w"||ty=="b"?" w2":"",dc=c?` data-if="${c}"`:"";
   if(ty=="h"){z+=`<div class="sub">${l}</div>`;continue}
+  if(ty=="dtm"){z+=`<label class="w2">${l}<span class="dtm"><input type="date" data-k="dob" aria-label="Date of birth"><input type="time" data-k="tob" aria-label="Time of birth"></span></label>`;continue}
   if(ty=="c"){z+=`<label class="ck"${dc}><input data-k="${id}" type="checkbox">${l}</label>`;continue}
   z+=`<label class="${w}"${dc}>${l}`+(ty=="s"?`<select data-k="${id}"><option value=""></option>${o.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("")}</select>`:ty=="a"||ty=="b"||ty=="w"||(ty=="t"&&id!="name")?`<textarea rows="${ty=="a"||ty=="b"?2:1}" data-k="${id}"></textarea>`:`<input data-k="${id}" type="${ty=="n"?"number":ty=="d"?"date":ty=="tm"?"time":"text"}" ${ty=="n"?'step="any" inputmode="decimal"':""}>`)+`</label>`}return z};
  let h="",inv="";
@@ -223,7 +226,7 @@ function labRow(v={}){const d=document.createElement("div");d.className="row l";
  d.innerHTML=`<input type="date" value="${esc(v.d||"")}" aria-label="Date"><textarea rows="1" placeholder="Test (e.g. Ferritin)" aria-label="Test">${esc(v.n||"")}</textarea><textarea rows="1" placeholder="Result" aria-label="Result">${esc(v.v||"")}</textarea><button class="d" aria-label="Remove">✕</button>`;
  d.lastChild.onclick=()=>{d.remove();auto()};$("#labs").append(d);d.querySelectorAll("textarea").forEach(grow)}
 const num=k=>parseFloat(($(`[data-k="${k}"]`)||{}).value);
-function derived(f){const o=[];const ga=parseFloat(f.ga),ag=parseFloat(f.age),r=parseFloat(f.ivr),w=(parseFloat(f.cw)||parseFloat(f.bw))*1000;
+function derived(f){const o=[];const ga=parseFloat(f.ga),ag=parseFloat(f.age),r=parseFloat(f.ivr),w=parseFloat(f.cw);
  if(ga>=0&&ag>=0){const t=ga+ag/7;o.push(["PMA",`${Math.floor(t)}+${Math.round((t%1)*7)} wks`])}
  if(r>0&&w>0)o.push(["IV fluid",`${(r*24/(w/1000)).toFixed(0)} ml/kg/day`]);
  const fv=parseFloat(f.fdv),ff=parseFloat(f.fdf);
@@ -296,15 +299,16 @@ const fd=v=>(v||"").replace(/^(\d{4})-(\d\d)-(\d\d)$/,"$3/$2/$1");
 function blocks(r){
  const f=r.f,B=[],L=(a,x)=>B.push({k:"l",a,x}),H=a=>B.push({k:"h",a}),I=x=>B.push({k:"b",x});
  const flat=v=>items(v).join("; "),J=a=>a.filter(Boolean).join(", "),pv=(l,v,u)=>v?l+" "+v+(u||""):"";
- const kg=g=>{const n=parseFloat(g);return n>0?(+(n/1000).toFixed(3))+"kg":""};
- const gc=g=>{const n=parseFloat(g);return !(n>0)?"":n<34?"PT":n<37?"LPT":n<39?"FT (Early term)":n<42?"FT":"Post-term"};
- const l1=J([f.sex,f.ga&&(gc(f.ga)?gc(f.ga)+" ":"")+f.ga+"Wk",(x=>parseFloat(x)>0?+parseFloat(x)+"kg":"")(f.cw||f.bw),{NVD:"NVD","C-section":"CS"}[f.mode]||f.mode,f.dx]);
- if(l1)L("",l1);
- const born=J([fd(f.dob),f.tob&&"at "+ft(f.tob)]).replace(", at "," at ");
+ const gc=g=>{const n=parseFloat(g);return !(n>0)?"":n<34?"PT":n<37?"LPT":n<42?"FT":"Post-term"};
+ const l1=J([f.sex,f.ga&&(gc(f.ga)?gc(f.ga)+" ":"")+f.ga+"Wk",{NVD:"NVD","C-section":"CS"}[f.mode]||f.mode,f.dx]);
+ if(l1)I(l1);
  const dl=f.age&&f.dadm?"D"+f.age+"/D"+f.dadm:f.age?"D"+f.age:f.dadm?"Admission D"+f.dadm:"";
- if(dl||born)L("",(dl+(born?(dl?" ":"")+"(Born "+born+")":"")).trim());
+ if(dl)L("",dl);
+ const born=[fd(f.dob),f.tob&&"at "+ft(f.tob)].filter(Boolean).join(" ");
+ if(born)I("DOB: "+born);
+ if(f.cw)I("Weight: "+f.cw+" gm");
  for(const[t,v]of[["Baby History:",f.bhx],["Maternal History:",f.mhx]]){const ni=items(v);if(ni.length){H(t);ni.forEach(I)}}
- const an=items(f.dxn);if(an.length){if(B.length)H("");an.forEach(x=>L("",x))}
+ const an=items(f.dxn);if(an.length){if(f.bhx||f.mhx)H("");an.forEach(x=>L("",x))}
  // feeding
  const vol=f.fdv?f.fdv+" cc":"",fq=f.fdf?(f.fdv?"/"+f.fdf+"h":"q"+f.fdf+"h"):"",fn=flat(f.fdn);
  if(f.fdt==="NPO")L("Feeding:","NPO"+(fn?" — "+fn:""));
@@ -316,7 +320,7 @@ function blocks(r){
  const cv=J([pv("Mode",f.cv_mode),pv("FiO2",f.cv_fio2,"%"),pv("PIP",f.cv_pip),pv("PEEP",f.cv_peep),pv("Freq",f.cv_freq),pv("Ti",f.cv_ti),pv("PSV",f.cv_psv)]);
  const hf=J([pv("FiO2",f.hf_fio2,"%"),pv("MAP",f.hf_map),pv("ΔP",f.hf_dp),pv("Ti",f.hf_ti),pv("Freq",f.hf_freq," Hz")]);
  const par=x=>x?" ("+x+")":"";
- const ox={"Off O2":"Off O2","Free Flow":"Free Flow"+(f.flow?" ("+f.flow+" L/min)":""),"Head box":"Head box","Nasal":"Nasal"+(f.flow?" ("+f.flow+" L/min)":""),"CPAP":"CPAP"+par(cp),
+ const ox={"Off O2":"Off O2","Free Flow":"Free Flow"+(f.flow?" ("+f.flow+" L/min)":""),"Head box":"Head box","Nasal":"Nasal","CPAP":"CPAP"+par(cp),
   "MV":"MV"+(f.mvc?" Conventional"+par(cv):f.mvh?" HFO"+par(hf):"")}[f.o2];
  if(ox)L("Oxygen:",ox);
  // fluids
@@ -383,7 +387,7 @@ function cleanRec(o){if(!o||typeof o!="object"||!o.f)throw 0;o={...o,f:{...o.f}}
  const S=x=>String(x==null?"":x).slice(0,500);
  const meds=(Array.isArray(o.meds)?o.meds:[]).slice(0,50).map(m=>({n:S(m.n),d:S(m.d),r:S(m.r),f:S(m.f)})).filter(m=>m.n);
  const labs=(Array.isArray(o.labs)?o.labs:[]).slice(0,50).map(l=>({d:S(l.d),n:S(l.n),v:S(l.v)})).filter(l=>l.n&&l.v);
- let crps=(Array.isArray(o.crps)?o.crps:[]).slice(0,30).map(c=>({d:S(c.d),v:S(c.v)})).filter(c=>c.v);if(!crps.length&&o.f.crp)crps=[{d:"",v:S(o.f.crp)}];if(f.o2==="Room air")f.o2="Off O2";if(f.cw&&parseFloat(f.cw)>=20)f.cw=String(+(parseFloat(f.cw)/1000).toFixed(3));if(f.bw&&parseFloat(f.bw)>=20)f.bw=String(+(parseFloat(f.bw)/1000).toFixed(3));const tsbs=(Array.isArray(o.tsbs)?o.tsbs:[]).slice(0,30).map(x=>({v:S(x.v),a:S(x.a),u:S(x.u)})).filter(x=>x.v);scrub(f);if(!f.name)throw 0;return{f,meds,labs,crps,tsbs,imgs:[]}}
+ let crps=(Array.isArray(o.crps)?o.crps:[]).slice(0,30).map(c=>({d:S(c.d),v:S(c.v)})).filter(c=>c.v);if(!crps.length&&o.f.crp)crps=[{d:"",v:S(o.f.crp)}];if(f.o2==="Room air")f.o2="Off O2";if(f.cw&&parseFloat(f.cw)<20)f.cw=String(Math.round(parseFloat(f.cw)*1000));delete f.bw;const tsbs=(Array.isArray(o.tsbs)?o.tsbs:[]).slice(0,30).map(x=>({v:S(x.v),a:S(x.a),u:S(x.u)})).filter(x=>x.v);scrub(f);if(!f.name)throw 0;return{f,meds,labs,crps,tsbs,imgs:[]}}
 $("#bShare").onclick=async()=>{const r=collect();if(!r.f.name){say("Enter the baby's name first.");return}
  let code;try{code=await pack({v:1,f:r.f,meds:r.meds,labs:r.labs,crps:r.crps,tsbs:r.tsbs})}catch(e){say("Could not create the share code.");return}
  $("#shc").value="Baby Record data. Open the app, tap Import shared baby and paste this message:\n"+code;
