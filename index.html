@@ -77,7 +77,7 @@ aside .tabs{flex-direction:column;flex-wrap:nowrap;align-items:stretch;overflow-
 @media print{#wnav,.dock,#msg{display:none!important}main{padding:0}}
 #form details details>summary{scroll-margin-top:calc(70px + env(safe-area-inset-top,0px))}
 main{touch-action:pan-y pinch-zoom;min-height:calc(100vh - 80px)}#wnav{touch-action:auto}
-.dtm{display:flex;gap:6px}.dtm input{flex:1;min-width:0}
+.dtm{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.dtm input{flex:1;min-width:0}.dtm input[data-k]{border:0;border-radius:0;margin:0}.dtm input[data-k="tob"]{border-left:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -137,7 +137,7 @@ main{touch-action:pan-y pinch-zoom;min-height:calc(100vh - 80px)}#wnav{touch-act
 </div></div>
 <script>
 const SEC=[
-["Baby",[["name","Baby name","t"],["sex","Sex","s",["Male","Female","Ambiguous"]],["dob","Date of birth (time optional)","dtm"],["cw","Weight (gm)","n"],["ga","GA at birth (weeks)","n"],["age","Postnatal age (days)","n"],["dadm","Days of admission","n"],["mode","Mode of delivery","s",["NVD","C-section"]],["dx","Diagnosis","a"],["bhx","Baby History","b"],["mhx","Maternal History","b"],["dxn","Additional notes","b"]]],
+["Baby",[["name","Baby name","t"],["sex","Sex","s",["Male","Female","Ambiguous"]],["dob","Date of birth","dtm"],["cw","Weight (gm)","n"],["ga","GA at birth (weeks)","n"],["age","Postnatal age (days)","n"],["dadm","Days of admission","n"],["mode","Mode of delivery","s",["NVD","C-section"]],["dx","Diagnosis","a"],["bhx","Baby History","b"],["mhx","Maternal History","b"],["dxn","Additional notes","b"]]],
 ["Respiratory support",[["o2","Oxygen","s",["Off O2","Free Flow","Head box","Nasal","CPAP","MV"]],
 ["flow","Flow (L/min)","n",0,"o2=Free Flow"],
 ["cp_fio2","FiO₂ (%)","n",0,"o2=CPAP"],["cp_peep","PEEP (cmH₂O)","n",0,"o2=CPAP"],
@@ -301,12 +301,12 @@ function blocks(r){
  const flat=v=>items(v).join("; "),J=a=>a.filter(Boolean).join(", "),pv=(l,v,u)=>v?l+" "+v+(u||""):"";
  const gc=g=>{const n=parseFloat(g);return !(n>0)?"":n<34?"PT":n<37?"LPT":n<42?"FT":"Post-term"};
  const l1=J([f.sex,f.ga&&(gc(f.ga)?gc(f.ga)+" ":"")+f.ga+"Wk",{NVD:"NVD","C-section":"CS"}[f.mode]||f.mode,f.dx]);
- if(l1)I(l1);
+ if(l1)L(l1,"");
  const dl=f.age&&f.dadm?"D"+f.age+"/D"+f.dadm:f.age?"D"+f.age:f.dadm?"Admission D"+f.dadm:"";
  if(dl)L("",dl);
  const born=[fd(f.dob),f.tob&&"at "+ft(f.tob)].filter(Boolean).join(" ");
- if(born)I("DOB: "+born);
- if(f.cw)I("Weight: "+f.cw+" gm");
+ if(born)L("DOB:",born);
+ if(f.cw)L("Weight:",f.cw+" gm");
  for(const[t,v]of[["Baby History:",f.bhx],["Maternal History:",f.mhx]]){const ni=items(v);if(ni.length){H(t);ni.forEach(I)}}
  const an=items(f.dxn);if(an.length){if(f.bhx||f.mhx)H("");an.forEach(x=>L("",x))}
  // feeding
@@ -353,7 +353,7 @@ function blocks(r){
  if(LB.length){H("Labs"+(f.labd?" ("+fd(f.labd)+")":"")+":");LB.forEach(I)}
  const pi=items(f.plan);if(pi.length){H("Plan:");pi.forEach(I)}
  return B}
-const toText=B=>B.map(b=>b.k==="b"?"• "+b.x:b.k==="h"?b.a:(b.a?b.a+" ":"")+b.x).join("\n");
+const toText=B=>B.map(b=>b.k==="b"?"• "+b.x:b.k==="h"?b.a:[b.a,b.x].filter(Boolean).join(" ")).join("\n");
 function cardHTML(r){const f=r.f;
  const body=blocks(r).map((b,i)=>b.k==="b"?`<div class="cb">• ${esc(b.x)}</div>`:b.k==="h"?`<div class="ch">${esc(b.a)}</div>`:`<div class="cl${i==0?" c1":""}">${b.a?`<b>${esc(b.a)}</b> `:""}${esc(b.x)}</div>`).join("");
  const im=r.imgs&&r.imgs.length?`<div class="csec"><div class="ch">Attachments</div><div class="cg">${r.imgs.map(m=>`<img src="${m.d}" alt="" style="max-height:220px;max-width:48%;margin:2px;break-inside:avoid">`).join("")}</div></div>`:"";
